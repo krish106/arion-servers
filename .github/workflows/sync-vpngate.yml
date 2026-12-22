@@ -1,0 +1,49 @@
+name: Sync VPNGate Feed & Dead-Drop
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-vpngate
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout arion-servers
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch VPNGate Slice & Refresh Dead-Drop
+        run: node scripts/sync_vpngate.mjs
+
+      - name: Commit & Push Updated Feeds
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vpngate_slice.csv servers.json
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+            exit 0
+          fi
+          LAST_MSG="$(git log -1 --pretty=%s || true)"
+          if [[ "$LAST_MSG" == chore\(sync\):* ]]; then
+            git commit --amend --no-edit
+            git push --force-with-lease origin main
+          else
+            git commit -m "chore(sync): refresh vpngate slice & dead-drop"
+            git push origin main
+          fi
