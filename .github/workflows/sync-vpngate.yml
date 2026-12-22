@@ -25,7 +25,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Fetch VPNGate Slice & Refresh Dead-Drop
         run: node scripts/sync_vpngate.mjs
@@ -47,3 +47,5 @@ jobs:
             git commit -m "chore(sync): refresh vpngate slice & dead-drop"
             git push origin main
           fi
+          curl -fsSL https://purge.jsdelivr.net/gh/krish106/arion-servers@main/servers.json >/dev/null || true
+          curl -fsSL https://purge.jsdelivr.net/gh/krish106/arion-servers@main/vpngate_slice.csv >/dev/null || true
